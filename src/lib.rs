@@ -171,8 +171,9 @@ pub fn find_unit(name: &str) -> Option<PathBuf> {
 
 /// Load + parse a unit by name.
 pub fn load_unit(name: &str) -> io::Result<UnitFile> {
-    let path = find_unit(name)
-        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, format!("unit '{name}' not found")))?;
+    let path = find_unit(name).ok_or_else(|| {
+        io::Error::new(io::ErrorKind::NotFound, format!("unit '{name}' not found"))
+    })?;
     let text = fs::read_to_string(&path)?;
     Ok(parse_unit(name, &path, &text))
 }
@@ -306,7 +307,10 @@ pub fn unmask(unit_name: &str) -> io::Result<bool> {
     let link = etc_systemd().join(unit_name);
     if link.symlink_metadata().is_ok() {
         // only remove if it's a symlink to /dev/null
-        if fs::read_link(&link).map(|t| t == Path::new("/dev/null")).unwrap_or(false) {
+        if fs::read_link(&link)
+            .map(|t| t == Path::new("/dev/null"))
+            .unwrap_or(false)
+        {
             fs::remove_file(&link)?;
             return Ok(true);
         }
@@ -322,7 +326,9 @@ pub fn unmask(unit_name: &str) -> io::Result<bool> {
 pub fn is_enabled(unit_name: &str) -> &'static str {
     let mask_link = etc_systemd().join(unit_name);
     if mask_link.symlink_metadata().is_ok()
-        && fs::read_link(&mask_link).map(|t| t == Path::new("/dev/null")).unwrap_or(false)
+        && fs::read_link(&mask_link)
+            .map(|t| t == Path::new("/dev/null"))
+            .unwrap_or(false)
     {
         return "masked";
     }
@@ -347,7 +353,10 @@ pub fn is_enabled(unit_name: &str) -> &'static str {
     if found {
         "enabled"
     } else if load_unit(unit_name)
-        .map(|u| !u.get_all("Install", "WantedBy").is_empty() || !u.get_all("Install", "RequiredBy").is_empty())
+        .map(|u| {
+            !u.get_all("Install", "WantedBy").is_empty()
+                || !u.get_all("Install", "RequiredBy").is_empty()
+        })
         .unwrap_or(false)
     {
         "disabled" // has Install section but no links
@@ -393,7 +402,11 @@ pub fn list_unit_files_systemctl() -> io::Result<Vec<(String, String, String)>> 
         }
         let parts: Vec<&str> = t.split_whitespace().collect();
         if parts.len() >= 2 {
-            v.push((parts[0].to_string(), parts[1].to_string(), parts.get(2).unwrap_or(&"").to_string()));
+            v.push((
+                parts[0].to_string(),
+                parts[1].to_string(),
+                parts.get(2).unwrap_or(&"").to_string(),
+            ));
         }
     }
     Ok(v)
@@ -448,7 +461,7 @@ mod tests {
 
     #[test]
     fn enable_disable_mask() {
-        let _g = LOCK.lock().unwrap();
+        let _g = LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let root = std::env::temp_dir().join(format!("svc-{}", std::process::id()));
         let etc = root.join("etc");
         let lib = root.join("lib");
@@ -456,11 +469,22 @@ mod tests {
         fs::create_dir_all(lib.join("systemd/system")).unwrap();
         unsafe {
             std::env::set_var("SIGMAOS_ETC_SYSTEMD", etc.join("systemd/system"));
-            std::env::set_var("SIGMAOS_UNIT_DIRS", format!("{}:{}", etc.join("systemd/system").display(), lib.join("systemd/system").display()));
+            std::env::set_var(
+                "SIGMAOS_UNIT_DIRS",
+                format!(
+                    "{}:{}",
+                    etc.join("systemd/system").display(),
+                    lib.join("systemd/system").display()
+                ),
+            );
         }
         // write unit in lib dir
         let unit_path = lib.join("systemd/system/test.service");
-        fs::write(&unit_path, "[Unit]\nDescription=t\n[Install]\nWantedBy=multi-user.target\n").unwrap();
+        fs::write(
+            &unit_path,
+            "[Unit]\nDescription=t\n[Install]\nWantedBy=multi-user.target\n",
+        )
+        .unwrap();
         let created = enable("test.service").unwrap();
         assert_eq!(created.len(), 1);
         assert!(created[0].contains("multi-user.target.wants"));
@@ -481,21 +505,29 @@ mod tests {
 
     #[test]
     fn find_unit_template() {
-        let _g = LOCK.lock().unwrap();
+        let _g = LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let root = std::env::temp_dir().join(format!("svc-tmpl-{}", std::process::id()));
         let lib = root.join("lib/systemd/system");
         fs::create_dir_all(&lib).unwrap();
-        fs::write(lib.join("getty@.service"), "[Service]\nExecStart=/sbin/agetty\n").unwrap();
-        unsafe { std::env::set_var("SIGMAOS_UNIT_DIRS", &lib); }
+        fs::write(
+            lib.join("getty@.service"),
+            "[Service]\nExecStart=/sbin/agetty\n",
+        )
+        .unwrap();
+        unsafe {
+            std::env::set_var("SIGMAOS_UNIT_DIRS", &lib);
+        }
         let p = find_unit("getty@tty1.service").unwrap();
         assert!(p.ends_with("getty@.service"));
-        unsafe { std::env::remove_var("SIGMAOS_UNIT_DIRS"); }
+        unsafe {
+            std::env::remove_var("SIGMAOS_UNIT_DIRS");
+        }
         let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
     fn live_list_unit_files() {
-        let _g = LOCK.lock().unwrap();
+        let _g = LOCK.lock().unwrap_or_else(|e| e.into_inner());
         if Command::new("systemctl").arg("--version").output().is_err() {
             return;
         }
@@ -506,7 +538,10 @@ mod tests {
             eprintln!("systemctl sees {}", v.len());
         }
         if let Ok(u) = load_unit("systemd-journald.service") {
-            assert!(u.get("Service", "ExecStart").is_some() || u.get("Service", "ExecStartPre").is_some());
+            assert!(
+                u.get("Service", "ExecStart").is_some()
+                    || u.get("Service", "ExecStartPre").is_some()
+            );
         }
     }
 }

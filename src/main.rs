@@ -18,8 +18,8 @@
 use std::process::ExitCode;
 
 use service_files::{
-    daemon_reload, disable, enable, is_enabled, list_unit_files,
-    list_unit_files_systemctl, load_unit, mask, unmask, verify,
+    daemon_reload, disable, enable, is_enabled, list_unit_files, list_unit_files_systemctl,
+    load_unit, mask, unmask, verify,
 };
 
 fn fail(msg: impl std::fmt::Display) -> ExitCode {
