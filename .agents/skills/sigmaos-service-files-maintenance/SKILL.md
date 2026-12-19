@@ -1,6 +1,6 @@
 ---
 name: sigmaos-service-files-maintenance
-description: Maintain SigmaOS-service-files (system): Service files component for SigmaOS
+description: "Maintain SigmaOS-service-files (system): Service files component for SigmaOS"
 ---
 
 # SigmaOS-service-files Maintenance & Parity Skill
