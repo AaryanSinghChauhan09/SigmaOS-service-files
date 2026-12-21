@@ -1,6 +1,6 @@
 # SigmaOS-service-files Component Wiki
 
-Service files component for SigmaOS
+systemd unit file management
 
 ## Component contract
 
