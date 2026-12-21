@@ -3,7 +3,7 @@ name = "SigmaOS-service-files"
 tier = 2
 stability = "beta"
 language = "rust"
-description = "Service files component for SigmaOS"
+description = "systemd unit file management"
 upstream = []
 
 [contract]
