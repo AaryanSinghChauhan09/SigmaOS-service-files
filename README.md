@@ -1,6 +1,6 @@
 # SigmaOS-service-files
 
-- **Description:** Service files component for SigmaOS
+- **Description:** systemd unit file management
 - **Language:** rust · **Maturity:** Implemented
 - **Implementation:** Rust crate — 2 source file(s), ~725 non-empty LOC
 - **Tests:** `tests/` present
