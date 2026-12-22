@@ -4,7 +4,7 @@ systemd unit file management
 
 ## Component contract
 
-- **Provides:** component
+- **Provides:** `sigmaos-service-files`
 - **Depends on:** SigmaOS-system
 - **Maturity:** Implemented
 - **Language:** rust
